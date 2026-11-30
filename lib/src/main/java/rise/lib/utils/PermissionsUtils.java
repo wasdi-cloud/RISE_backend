@@ -13,6 +13,7 @@ import rise.lib.business.SubscriptionType;
 import rise.lib.business.User;
 import rise.lib.business.UserResourcePermission;
 import rise.lib.business.UserRole;
+import rise.lib.config.RiseConfig;
 import rise.lib.data.AreaRepository;
 import rise.lib.data.EventsRepository;
 import rise.lib.data.OrganizationRepository;
@@ -137,6 +138,8 @@ public class PermissionsUtils {
 		if (oUser == null) return false;
 		if (Utils.isNullOrEmpty(oUser.getUserId())) return false;
 		if (Utils.isNullOrEmpty(oUser.getOrganizationId())) return false;
+
+		if (!RiseConfig.Current.security.activateSubscriptions) return true;
 		
 		SubscriptionRepository oSubscriptionRepository = new SubscriptionRepository();
 		List<Subscription> aoSubscriptions = oSubscriptionRepository.getSubscriptionsByOrganizationId(oUser.getOrganizationId());
@@ -163,6 +166,8 @@ public class PermissionsUtils {
 		if (oUser == null) return false;
 		if (Utils.isNullOrEmpty(oUser.getUserId())) return false;
 		if (Utils.isNullOrEmpty(oUser.getOrganizationId())) return false;
+
+		if (!RiseConfig.Current.security.activateSubscriptions) return true;
 		
 		// Get the list of subscriptions
 		SubscriptionRepository oSubscriptionRepository = new SubscriptionRepository();

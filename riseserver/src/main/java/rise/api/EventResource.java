@@ -17,8 +17,8 @@ import rise.Rise;
 import rise.lib.business.Area;
 import rise.lib.business.Event;
 import rise.lib.business.AttachmentsCollections;
-import rise.lib.business.Subscription;
 import rise.lib.business.User;
+import rise.lib.config.RiseConfig;
 import rise.lib.data.AreaRepository;
 import rise.lib.data.EventsRepository;
 import rise.lib.utils.PermissionsUtils;
@@ -95,9 +95,13 @@ public class EventResource {
 				return Response.status(Status.BAD_REQUEST).build();
 			}
 
-			Subscription oValidSubscription = PermissionsUtils.getValidSubscription(oUser);
+			if (Utils.isNullOrEmpty(oUser.getUserId()) || Utils.isNullOrEmpty(oUser.getOrganizationId())) {
+				RiseLog.warnLog("EventResource.addEvent: user must have a valid user id and organization");
+				ErrorViewModel oError = new ErrorViewModel(StringCodes.ERROR_API_NO_VALID_SUBSCRIPTION.name());
+				return Response.status(Status.FORBIDDEN).entity(oError).build();
+			}
 
-			if (oValidSubscription == null) {
+			if (RiseConfig.Current.security.activateSubscriptions && PermissionsUtils.getValidSubscription(oUser) == null) {
 				RiseLog.warnLog("EventResource.addEvent: user " + oUser.getUserId() + " does not have a valid subscription");
 				ErrorViewModel oError = new ErrorViewModel(StringCodes.ERROR_API_NO_VALID_SUBSCRIPTION.name());
 				return Response.status(Status.FORBIDDEN).entity(oError).build();

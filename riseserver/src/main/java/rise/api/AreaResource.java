@@ -7,6 +7,7 @@ import jakarta.ws.rs.core.Response.Status;
 import rise.Rise;
 import rise.lib.business.*;
 import rise.lib.business.Event;
+import rise.lib.config.RiseConfig;
 import rise.lib.data.*;
 import rise.lib.utils.PermissionsUtils;
 import rise.lib.utils.Utils;
@@ -350,9 +351,15 @@ public class AreaResource {
             
             // Create the updated entity
             Area oArea = (Area) RiseViewModel.copyToEntity(Area.class.getName(), oAreaViewModel);
-            Subscription oValidSubscription = PermissionsUtils.getValidSubscription(oUser);
+            boolean bSubscriptionsActive = RiseConfig.Current.security.activateSubscriptions;
+            Subscription oValidSubscription = bSubscriptionsActive ? PermissionsUtils.getValidSubscription(oUser) : null;
+
+            if (!bSubscriptionsActive && !PermissionsUtils.canUserAddArea(oUser)) {
+                RiseLog.warnLog("AreaResource.add: user must have a valid user id and organization");
+                return Response.status(Status.FORBIDDEN).build();
+            }
             
-            if (oAreaViewModel.active) {
+            if (bSubscriptionsActive && oAreaViewModel.active) {
                 
                 if (oValidSubscription == null) {
                     RiseLog.warnLog("AreaResource.add: user " + oUser.getUserId() + " does not have a valid subscription");
@@ -382,7 +389,11 @@ public class AreaResource {
             Double dNow = DateUtils.getNowAsDouble();
             oArea.setCreationDate(dNow);
             oArea.setId(Utils.getRandomName());
-            if (oValidSubscription != null) {
+            if (!bSubscriptionsActive) {
+                oArea.setSubscriptionId(null);
+                oArea.setActive(true);
+            }
+            else if (oValidSubscription != null) {
             	oArea.setSubscriptionId(oValidSubscription.getId());
             	oArea.setActive(true);
             }

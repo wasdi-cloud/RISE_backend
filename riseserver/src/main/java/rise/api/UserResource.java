@@ -56,6 +56,7 @@ public class UserResource {
 			}
 
 			UserViewModel oUserViewModel = (UserViewModel) RiseViewModel.getFromEntity(UserViewModel.class.getName(), oUser);
+			oUserViewModel.config = new ClientConfigViewModel(RiseConfig.Current.security);
 
 			return Response.ok(oUserViewModel).build();
 		} catch (Exception oEx) {

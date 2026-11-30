@@ -36,4 +36,6 @@ public class UserViewModel extends RiseViewModel {
 	public String organizationId;
 
 	public String invitationStatus;
+
+	public ClientConfigViewModel config;
 }

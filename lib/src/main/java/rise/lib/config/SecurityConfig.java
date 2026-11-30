@@ -1,6 +1,8 @@
 package rise.lib.config;
 
 public class SecurityConfig {
+
+	public boolean activateSubscriptions = true;
 	
 	public double maxConfirmationAgeSeconds = 24*60*60;
 	
