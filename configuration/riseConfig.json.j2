@@ -39,6 +39,7 @@
 		}	
 	],
 	"security": {
+		"activateSubscriptions": {{ bRiseActivateSubscriptions | default(true) | to_json }},
 		"maxConfirmationAgeSeconds": 604800,
 		"maxPasswordAgeSeconds": 15552000,
 		"minPwLenght": 8,
