@@ -8,6 +8,7 @@ import org.bson.Document;
 import com.mongodb.BasicDBObject;
 import com.mongodb.client.FindIterable;
 import com.mongodb.client.model.Filters;
+import com.fasterxml.jackson.core.JsonProcessingException;
 
 import rise.lib.business.Organization;
 import rise.lib.utils.Utils;
@@ -28,6 +29,13 @@ public class OrganizationRepository extends MongoRepository {
 		oCriteria.append("id", sId);
 
         return (Organization) get(oCriteria);		
+	}
+
+	public boolean updateDetails(Organization oOrganization) throws JsonProcessingException {
+		Document oDetails = Document.parse(s_oMapper.writeValueAsString(oOrganization));
+		oDetails.remove("canCreateArea");
+		return getCollection(m_sThisCollection).updateOne(Filters.eq("id", oOrganization.getId()),
+				new Document("$set", oDetails)).getMatchedCount() == 1;
 	}
 	
 	public List<Organization> getOrganizationsByName(String sName) {

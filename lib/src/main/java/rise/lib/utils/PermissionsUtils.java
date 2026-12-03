@@ -156,16 +156,25 @@ public class PermissionsUtils {
 		return false;
 	}
 	
-	/**
-	 * Get a valid subscription for the user
-	 * @param oUser
-	 * @return
-	 */
+	public static boolean canOrganizationCreateArea(User oUser) {
+		if (oUser == null || Utils.isNullOrEmpty(oUser.getUserId()) || Utils.isNullOrEmpty(oUser.getOrganizationId())) {
+			RiseLog.warnLog("PermissionsUtils.canOrganizationCreateArea: valid user and organization required");
+			return false;
+		}
+		Organization oOrganization = new OrganizationRepository().getOrganization(oUser.getOrganizationId());
+		if (oOrganization == null || !oOrganization.getCanCreateArea()) {
+			RiseLog.warnLog("PermissionsUtils.canOrganizationCreateArea: area creation not permitted");
+			return false;
+		}
+		return true;
+	}
+
 	public static boolean canUserAddArea(User oUser) {
 		// Check the user 
 		if (oUser == null) return false;
 		if (Utils.isNullOrEmpty(oUser.getUserId())) return false;
 		if (Utils.isNullOrEmpty(oUser.getOrganizationId())) return false;
+		if (!canOrganizationCreateArea(oUser)) return false;
 
 		if (!RiseConfig.Current.security.activateSubscriptions) return true;
 		

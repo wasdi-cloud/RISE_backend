@@ -77,6 +77,15 @@ public class UserRepository extends MongoRepository {
 		return (User) get(oCriteria);
 	}
 
+	public List<User> getPasswordRecoveryUsersByEmail(String sEmail) {
+		List<User> aoUsers = new ArrayList<>();
+		FindIterable<Document> oDocuments = getCollection(m_sThisCollection).find(Filters.and(
+				Filters.regex("email", "^" + java.util.regex.Pattern.quote(sEmail) + "$", "i"),
+				Filters.exists("userId", true), Filters.nin("userId", null, ""))).limit(2);
+		fillList(aoUsers, oDocuments, User.class);
+		return aoUsers;
+	}
+
 	public List<User> getUsersByOrganizationId(String sOrganizationId) {
 		List<User> aoReturnList = new ArrayList<>();
 

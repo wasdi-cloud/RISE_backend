@@ -348,6 +348,10 @@ public class AreaResource {
                 RiseLog.warnLog("AreaResource.add: Area null");
                 return Response.status(Status.BAD_REQUEST).build();
             }
+            if (!PermissionsUtils.canOrganizationCreateArea(oUser)) {
+                return Response.status(Status.FORBIDDEN).entity(new ErrorViewModel(
+                        StringCodes.ERROR_API_ORG_AREA_CREATION_DISABLED.name())).build();
+            }
             
             // Create the updated entity
             Area oArea = (Area) RiseViewModel.copyToEntity(Area.class.getName(), oAreaViewModel);
@@ -438,6 +442,10 @@ public class AreaResource {
             if (!PermissionsUtils.hasHQRights(oUser)) {
                 RiseLog.warnLog("AreaResource.canAdd: not an HQ level");
                 return Response.status(Status.FORBIDDEN).build();
+            }
+            if (!PermissionsUtils.canOrganizationCreateArea(oUser)) {
+                return Response.status(Status.FORBIDDEN).entity(new ErrorViewModel(
+                        StringCodes.ERROR_API_ORG_AREA_CREATION_DISABLED.name())).build();
             }
 
             boolean bCanAddAreas = PermissionsUtils.canUserAddArea(oUser);

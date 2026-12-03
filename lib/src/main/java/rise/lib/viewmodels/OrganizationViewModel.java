@@ -1,6 +1,7 @@
 package rise.lib.viewmodels;
 
 public class OrganizationViewModel extends RiseViewModel {
+	public Boolean canCreateArea;
 	
 	/**
 	 * Default Id

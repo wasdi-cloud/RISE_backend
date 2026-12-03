@@ -6,6 +6,13 @@ package rise.lib.config;
  *
  */
 public class NotificationsConfig {
+	public enum EmailBrand {
+		RISE, EMERGENCY
+	}
+
+	public EmailBrand emailBrand = EmailBrand.RISE;
+
+	public String emergencyLogoUrl;
 	
 	/**
 	 * Address of the Mercurius service. 

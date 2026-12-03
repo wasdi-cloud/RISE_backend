@@ -14,6 +14,7 @@ import rise.lib.data.MongoRepository;
 import rise.lib.utils.Utils;
 import rise.lib.utils.i8n.Languages;
 import rise.lib.utils.log.RiseLog;
+import rise.lib.utils.mail.EmailBranding;
 
 public class RiseConfig {
 	
@@ -220,7 +221,9 @@ public class RiseConfig {
         	
         	oLinesStream = Files.lines(Paths.get(sConfigFilePath), StandardCharsets.UTF_8);
 			String sJson = oLinesStream.collect(Collectors.joining(System.lineSeparator()));
-			Current = MongoRepository.s_oMapper.readValue(sJson,RiseConfig.class);
+			RiseConfig oConfig = MongoRepository.s_oMapper.readValue(sJson,RiseConfig.class);
+			EmailBranding.validate(oConfig.notifications);
+			Current = oConfig;
 			Current.paths.riseConfigPath = sConfigFilePath;
 			bRes = true;
 			

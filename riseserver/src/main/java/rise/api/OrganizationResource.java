@@ -139,6 +139,11 @@ public class OrganizationResource {
 				return Response.status(Status.BAD_REQUEST).build();
 			}
 
+			if (oInviteVM.role == null || oInviteVM.role == UserRole.RISE_ADMIN) {
+				RiseLog.warnLog("OrganizationResource.invite: invalid or database-managed role");
+				return Response.status(Status.BAD_REQUEST).build();
+			}
+
 			if (Utils.isNullOrEmpty(oInviteVM.organizationId)) {
 				RiseLog.warnLog("OrganizationResource.invite: no org received");
 				return Response.status(Status.BAD_REQUEST).build();
@@ -172,6 +177,10 @@ public class OrganizationResource {
 			User oPotentialExistingUser = oUserRepository.getUserByEmail(oInviteVM.email);
 
 			if (oPotentialExistingUser != null) {
+				if (oPotentialExistingUser.getRole() == UserRole.RISE_ADMIN) {
+					RiseLog.warnLog("OrganizationResource.invite: protected super-admin account");
+					return Response.status(Status.CONFLICT).build();
+				}
 				
 				RiseLog.warnLog("OrganizationResource.invite: there is already a user with this mail, check if it is an expired invite");
 				
@@ -326,7 +335,10 @@ public class OrganizationResource {
 			if (!Utils.isNullOrEmpty(oOrganizationViewModel.vat)) {
 				oOrganization.setVat(oOrganizationViewModel.vat);
 			}
-			oOrganizationRepository.update(oOrganization, oOrganization.getId());
+			if (!oOrganizationRepository.updateDetails(oOrganization)) {
+				RiseLog.warnLog("OrganizationResource.updateOrganization: organization not found");
+				return Response.status(Status.NOT_FOUND).build();
+			}
 			return Response.ok().build();
 		} catch (Exception oEx) {
 			RiseLog.errorLog("OrganizationResource.updateOrganization: " + oEx);
@@ -426,6 +438,11 @@ public class OrganizationResource {
 				if (oUserToDelete == null) {
 					RiseLog.warnLog("OrganizationResource.removeUsersFromOrganzation: user " + oUserViewModel.userId + " not found");
 					return Response.status(Status.BAD_REQUEST).build();
+				}
+
+				if (oUserToDelete.getRole() == UserRole.RISE_ADMIN) {
+					RiseLog.warnLog("OrganizationResource.removeUsersFromOrganzation: protected super-admin");
+					return Response.status(Status.FORBIDDEN).build();
 				}
 				
 				if (!bIsRiseAdmin && (Utils.isNullOrEmpty(oUser.getOrganizationId()) || !oUser.getOrganizationId().equals(oUserToDelete.getOrganizationId()))) {
@@ -601,6 +618,11 @@ public class OrganizationResource {
 
 		OrganizationRepository oOrganizationRepository = new OrganizationRepository();
 		String sOrganizationId = oUser.getOrganizationId();
+		List<User> aoUsers = oUserRepository.getUsersByOrganizationId(sOrganizationId);
+		if (aoUsers.stream().anyMatch(oOrgUser -> oOrgUser.getRole() == UserRole.RISE_ADMIN)) {
+			RiseLog.warnLog("OrganizationResource.internalDeleteOrganization: protected super-admin");
+			throw new jakarta.ws.rs.ForbiddenException("Super-admin accounts are database-managed");
+		}
 
 		// Find All the area belonging to the org
 		AreaRepository oAreaRepository = new AreaRepository();
@@ -616,7 +638,6 @@ public class OrganizationResource {
 		// Shall we do anything for subscriptions?
 
 		// delete users of the org
-		List<User> aoUsers = oUserRepository.getUsersByOrganizationId(sOrganizationId);
 		for (User oOrgUser : aoUsers) {
 			oUserRepository.deleteByUserId(oOrgUser.getUserId());
 		}

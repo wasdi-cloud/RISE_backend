@@ -32,6 +32,7 @@ import rise.lib.utils.i8n.Languages;
 import rise.lib.utils.i8n.StringCodes;
 import rise.lib.utils.log.RiseLog;
 import rise.lib.utils.mail.MailUtils;
+import rise.lib.utils.mail.EmailBranding;
 import rise.lib.viewmodels.ConfirmInviteViewModel;
 import rise.lib.viewmodels.ErrorViewModel;
 import rise.lib.viewmodels.OTPVerifyViewModel;
@@ -156,8 +157,11 @@ public class AuthResource {
 				RiseLog.debugLog("AuthResource.login: Invalid language code '" + sDefaultLanguageCode + "' found. Defaulting to English.");
 				sUserLanguage = Languages.EN.name();
 			}
-			String sTitle = LangUtils.getLocalizedString(StringCodes.OTP_TITLE.name(), sUserLanguage);
-			String sMessage = LangUtils.getLocalizedString(StringCodes.OTP_MESSAGE.name(), sUserLanguage);
+			boolean bEmergencyEmail = EmailBranding.isEmergency();
+			String sTitle = LangUtils.getLocalizedString(bEmergencyEmail
+					? StringCodes.NOTIFICATIONS_LOGIN_VERIFICATION_TITLE.name() : StringCodes.OTP_TITLE.name(), sUserLanguage);
+			String sMessage = LangUtils.getLocalizedString(bEmergencyEmail
+					? StringCodes.NOTIFICATIONS_LOGIN_VERIFICATION_MESSAGE.name() : StringCodes.OTP_MESSAGE.name(), sUserLanguage);
     		
     		// We replace the code in the message
     		sMessage = sMessage.replace("%%CODE%%", oOTP.getSecretCode());
@@ -468,6 +472,7 @@ public class AuthResource {
     		
     		// Convert view model in entity
     		Organization oOrganization = (Organization) RiseViewModel.copyToEntity(Organization.class.getName(), oRegisterVM.organization);
+			oOrganization.setCanCreateArea(RiseConfig.Current.security.activateSubscriptions);
     		// Create the id for the org
     		oOrganization.setId(Utils.getRandomName());
     		// Add the org to the repo
@@ -728,8 +733,8 @@ public class AuthResource {
     		MailUtils.sendEmail(sAdmins, sTitle, sMessage);
 
     		// Write also to WASDI Admins
-    		sTitle = "New RISE User";
-    		sMessage = "Added user to RISE " + oConfirmVM.email;
+			sTitle = "New " + EmailBranding.getProductName() + " User";
+			sMessage = "Added user to " + EmailBranding.getProductName() + " " + oConfirmVM.email;
     		
     		// Just send!
     		MailUtils.sendEmail(RiseConfig.Current.notifications.riseAdminMail, sTitle, sMessage);

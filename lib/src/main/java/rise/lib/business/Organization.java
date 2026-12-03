@@ -1,6 +1,17 @@
 package rise.lib.business;
 
+import rise.lib.config.RiseConfig;
+
 public class Organization extends RiseEntity {
+	private Boolean canCreateArea;
+
+	public Boolean getCanCreateArea() {
+		return canCreateArea != null ? canCreateArea : RiseConfig.Current.security.activateSubscriptions;
+	}
+
+	public void setCanCreateArea(Boolean canCreateArea) {
+		this.canCreateArea = canCreateArea;
+	}
 	
 	private String name;
 	

@@ -14,6 +14,7 @@ import rise.lib.config.RiseConfig;
 import rise.lib.utils.Utils;
 import rise.lib.utils.log.RiseLog;
 import rise.lib.utils.mail.MailUtils;
+import rise.lib.utils.mail.EmailBranding;
 import rise.lib.viewmodels.ContactMessageViewModel;
 
 
@@ -62,7 +63,8 @@ public class HelloResource {
     			return Response.status(Status.BAD_REQUEST).build();
     		}
     		
-    		String sMailSubject = "Message from RISE Web Site - " + oMessage.name + " " + oMessage.surname;
+			String sMailSubject = "Message from " + EmailBranding.getProductName()
+					+ " Web Site - " + oMessage.name + " " + oMessage.surname;
     		
     		String sMailText = "From: " + oMessage.name + " " + oMessage.surname + "<br>\n";
     		sMailText += "Address: " + oMessage.email + "<br>\n";

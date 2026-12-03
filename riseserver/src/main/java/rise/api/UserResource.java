@@ -540,6 +540,11 @@ public class UserResource {
 				RiseLog.warnLog("UserResource.deleteUser: invalid Session");
 				return Response.status(Status.UNAUTHORIZED).build();
 			}
+
+			if (oUser.getRole() == UserRole.RISE_ADMIN) {
+				RiseLog.warnLog("UserResource.deleteUser: super-admin deletion is database-managed");
+				return Response.status(Status.FORBIDDEN).build();
+			}
 			
 			UserRepository oUserRepository = new UserRepository();
 			
@@ -684,6 +689,11 @@ public class UserResource {
 				return Response.status(Status.FORBIDDEN).entity(oErrorViewModel).build();				
 			}
 			
+			if (oUser.getRole() == UserRole.RISE_ADMIN) {
+				RiseLog.warnLog("UserResource.verifyDeleteUser: super-admin deletion is database-managed");
+				return Response.status(Status.FORBIDDEN).build();
+			}
+
 			boolean bIsAdmin = PermissionsUtils.isAdmin(oUser);
 			
 			if (bIsAdmin) {
@@ -793,8 +803,8 @@ public class UserResource {
 				return Response.status(Status.BAD_REQUEST).build();
 			}
 			
-			if (oUserViewModel.role.equals(UserRole.RISE_ADMIN) && !bIsRiseAdmin) {
-				RiseLog.warnLog("OrganizationResource.changeUserRole: only RISE admin can promote other rise admins");
+			if (oUserViewModel.role.equals(UserRole.RISE_ADMIN)) {
+				RiseLog.warnLog("UserResource.changeUserRole: super-admin roles are database-managed");
 				return Response.status(Status.FORBIDDEN).build();				
 			}
 			
@@ -804,6 +814,11 @@ public class UserResource {
 			if (oUserToBeChanged == null) {
 				RiseLog.warnLog("OrganizationResource.changeUserRole: target user does not exists");
 				return Response.status(Status.BAD_REQUEST).build();				
+			}
+
+			if (oUserToBeChanged.getRole() == UserRole.RISE_ADMIN) {
+				RiseLog.warnLog("UserResource.changeUserRole: super-admin roles are database-managed");
+				return Response.status(Status.FORBIDDEN).build();
 			}
 			
 			if (oUserToBeChanged.getUserId().equals(oUser.getUserId())) {
@@ -1024,19 +1039,32 @@ public class UserResource {
 
 	@POST
 	@Path("forget-password")
-	public Response forgetPassword(@QueryParam("userId") String sUserId) {
+	public Response forgetPassword(@QueryParam("userId") String sUserId, @QueryParam("email") String sEmail) {
 		try {
 			ErrorViewModel oErrorViewModel = new ErrorViewModel(StringCodes.ERROR_API_USERID_NOT_FOUND.name(), Status.FORBIDDEN.getStatusCode());
-			if (Utils.isNullOrEmpty(sUserId)) {
-				RiseLog.warnLog("UserResource.forgetPassword: user id"+sUserId+" is null");
+			boolean bHasUserId = sUserId != null && !sUserId.isBlank();
+			boolean bHasEmail = sEmail != null && !sEmail.isBlank();
+			if (bHasUserId == bHasEmail) {
+				RiseLog.warnLog("UserResource.forgetPassword: provide either user id or email");
 				return Response.status(Status.BAD_REQUEST).build();
 			}
 			UserRepository oUserRepository = new UserRepository();
-			User oUser = oUserRepository.getUser(sUserId);
-			if (oUser == null) {
-				RiseLog.warnLog("UserResource.forgetPassword: user is not found");
+			User oUser;
+			if (bHasEmail) {
+				java.util.List<User> aoUsers = oUserRepository.getPasswordRecoveryUsersByEmail(sEmail.trim());
+				if (aoUsers.size() > 1) {
+					RiseLog.warnLog("UserResource.forgetPassword: ambiguous email, user id required");
+					return Response.status(Status.CONFLICT).build();
+				}
+				oUser = aoUsers.isEmpty() ? null : aoUsers.get(0);
+			} else {
+				oUser = oUserRepository.getUser(sUserId.trim());
+			}
+			if (oUser == null || Utils.isNullOrEmpty(oUser.getUserId()) || Utils.isNullOrEmpty(oUser.getEmail())) {
+				RiseLog.warnLog("UserResource.forgetPassword: account not found");
 				return Response.status(Status.FORBIDDEN).entity(oErrorViewModel).build();
 			}
+			sUserId = oUser.getUserId();
 			// Generate the Confirmation Code
 			String sConfirmationCode = Utils.getRandomName();
 			// save user confirmation code in Change email request
